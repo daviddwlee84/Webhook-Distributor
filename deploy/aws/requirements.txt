@@ -1,0 +1,4 @@
+# Runtime dependencies for the Lambda bundle (SAM CodeUri build).
+requests>=2.32
+loguru>=0.7
+limits[redis]>=4

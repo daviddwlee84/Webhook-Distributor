@@ -1,0 +1,55 @@
+# AWS SAM template — declarative counterpart of `wd deploy aws`.
+#
+#   uv run wd build aws                   # -> build/aws-lambda.zip (deps vendored for arm64)
+#   cd deploy/aws
+#   sam deploy --guided \
+#     --parameter-overrides "WdConfig=$(cat ../../webhook-distributor.toml)"
+#
+# Secrets referenced as ${VAR} in the TOML must be resolvable in the Lambda
+# environment: either inline them before deploying, or add them under
+# Environment.Variables below (ideally via {{resolve:ssm:...}}/{{resolve:secretsmanager:...}}).
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Webhook Distributor - fan out one webhook to many destinations
+
+Parameters:
+  WdConfig:
+    Type: String
+    NoEcho: true
+    Description: Full TOML config (becomes the WD_CONFIG env var; Lambda env limit is 4 KB)
+  ReservedConcurrency:
+    Type: Number
+    Default: 5
+    Description: Max concurrent executions — a cost guard if the URL gets flooded
+
+Resources:
+  DistributorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../build/aws-lambda.zip
+      Handler: webhook_distributor.adapters.aws_lambda.handler
+      Runtime: python3.13
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 30
+      ReservedConcurrentExecutions: !Ref ReservedConcurrency
+      Environment:
+        Variables:
+          WD_CONFIG: !Ref WdConfig
+          # DISCORD_ALERTS_URL: "{{resolve:ssm:/webhook-distributor/discord-alerts-url}}"
+      # SAM creates the resource-based policy for a NONE-auth URL automatically.
+      FunctionUrlConfig:
+        AuthType: NONE
+
+  DistributorLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${DistributorFunction}
+      RetentionInDays: 14
+
+Outputs:
+  FunctionUrl:
+    Description: Base URL — clients POST to <url>hook/<token>[/<route>]
+    Value: !GetAtt DistributorFunctionUrl.FunctionUrl
+  FunctionName:
+    Value: !Ref DistributorFunction

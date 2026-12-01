@@ -1,0 +1,6 @@
+# Used by `func start` / IaC deployments of this folder. `wd deploy azure`
+# generates its own copy with the same contents.
+azure-functions
+requests>=2.32
+loguru>=0.7
+limits[redis]>=4
