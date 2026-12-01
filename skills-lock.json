@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "zensical-site-bootstrap": {
+      "source": "daviddwlee84/agent-skills",
+      "commit": "20722f1e6f3f170768b4c571d0b7ea383edb3437",
+      "sourceType": "github",
+      "skillPath": "skills/local/zensical-site-bootstrap/SKILL.md",
+      "computedHash": "17a9942f51c7cf6d951e02002f0073f387e2a6957c74f4ce31b4eeba80993382"
+    }
+  }
+}
