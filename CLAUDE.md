@@ -42,4 +42,4 @@ uv run python debug.py --url http://127.0.0.1:3128/hook/<token>[/<route>]
 - Never log request paths (they contain tokens). The Werkzeug access log is silenced for this reason.
 - `X-Forwarded-For` is only trusted with `[abuse].trust_forwarded_for`, and then the right-most entry is used. The Azure adapter always derives the client IP from the right-most XFF entry.
 - Abuse state with `memory://` is per-process/instance; serverless should use `redis://` for reliable limits.
-- Docs: `docs/` is mostly Traditional Chinese; README is English.
+- Docs site: Zensical (`zensical.toml`, explicit `nav`; docs group pinned `zensical==0.1.2`). English pages in `docs/`; Traditional Chinese notes in `docs/zh-TW/` (not translations). After adding a page, also add it to `nav`, then run `uv run --no-sync zensical build --strict && uv run --no-sync python scripts/check-docs-site.py`. `.github/workflows/docs-check.yml` builds on PRs and deploys to GitHub Pages from `main`. The `zensical-site-bootstrap` skill is installed in `.agents/skills/` (lock: `skills-lock.json`).

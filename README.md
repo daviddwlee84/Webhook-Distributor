@@ -9,7 +9,9 @@ Runs self-hosted (Flask / Docker / systemd) or serverless (Azure Functions, AWS 
 - **Config**: TOML with `${ENV_VAR}` secrets. Legacy `webhooks.txt` still works.
 - **One CLI**: `wd serve | token | config | systemd | deploy | build | url | logs | destroy`.
 
-> Upgrading from v0.1 after a compromise? Read [docs/security-and-abuse.md](docs/security-and-abuse.md) first. The old version leaked destination URLs in its responses, so you need to recreate the Discord webhooks.
+📖 **Documentation:** [`docs/`](docs/index.md), built with Zensical. Once GitHub Pages is enabled it is published at <https://daviddwlee84.github.io/Webhook-Distributor/>.
+
+> Upgrading from v0.1 after a compromise? Read [docs/security.md](docs/security.md#incident-response) first. The old version leaked destination URLs in its responses, so you need to recreate the Discord webhooks.
 
 ## Quick start
 
@@ -87,17 +89,22 @@ uv run wd url aws | wd logs aws --follow | wd config push-aws | wd destroy aws -
 ```
 
 Every deploy command accepts `--dry-run`. IaC alternatives: [`deploy/azure/main.bicep`](deploy/azure/main.bicep), [`deploy/aws/template.yaml`](deploy/aws/template.yaml) (SAM).
-Details: [docs/serverless.md](docs/serverless.md), [docs/deploy-cli-vs-iac.md](docs/deploy-cli-vs-iac.md).
+Details: [docs/deployment/serverless.md](docs/deployment/serverless.md), [docs/deployment/cli-vs-iac.md](docs/deployment/cli-vs-iac.md).
 
 ## Development
 
 ```bash
 uv sync
 uv run pytest
+
+# documentation site
+uv sync --group docs
+uv run --no-sync zensical serve --dev-addr 127.0.0.1:8000
+uv run --no-sync zensical build --strict && uv run --no-sync python scripts/check-docs-site.py
 ```
 
 ## References
 
 - [Proxying to another web service with Flask - Stack Overflow](https://stackoverflow.com/questions/6656363/proxying-to-another-web-service-with-flask)
-- [docs/discord-webhook-proxy-research.md](docs/discord-webhook-proxy-research.md): alternative Discord proxy projects
+- [docs/zh-TW/discord-webhook-proxy-research.md](docs/zh-TW/discord-webhook-proxy-research.md): alternative Discord proxy projects (zh-TW)
 - [Azure Functions HTTP trigger](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook-trigger), [AWS Lambda function URLs](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)

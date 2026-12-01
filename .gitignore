@@ -170,3 +170,6 @@ build/
 .wd/
 webhook-distributor.toml
 .aws-sam/
+/site/
+/.cache/
+/.venv/

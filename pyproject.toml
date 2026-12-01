@@ -36,3 +36,6 @@ dev = [
     "pytest>=9.2.0",
     "responses>=0.26.3",
 ]
+docs = [
+    "zensical==0.1.2",
+]

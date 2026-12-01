@@ -1,0 +1,75 @@
+# Created by zensical-site-bootstrap; project-owned after initialization.
+[project]
+site_name = "Webhook Distributor"
+site_url = "https://daviddwlee84.github.io/Webhook-Distributor/"
+repo_url = "https://github.com/daviddwlee84/Webhook-Distributor"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+site_description = "Fan out one webhook to many destinations, self-hosted or serverless, with routing, auth and abuse protection."
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "Guide" = [
+    { "Configuration" = "configuration.md" },
+    { "Routing" = "routing.md" },
+    { "Security & abuse protection" = "security.md" },
+  ] },
+  { "Deployment" = [
+    { "Self-hosted" = "deployment/self-hosted.md" },
+    { "Serverless" = "deployment/serverless.md" },
+    { "CLI vs IaC" = "deployment/cli-vs-iac.md" },
+  ] },
+  { "Reference" = [
+    { "CLI" = "cli.md" },
+    { "Architecture" = "architecture.md" },
+  ] },
+  { "Notes (繁中)" = [
+    { "Overview" = "zh-TW/index.md" },
+    { "Security & Abuse" = "zh-TW/security-and-abuse.md" },
+    { "Serverless" = "zh-TW/serverless.md" },
+    { "CLI vs IaC" = "zh-TW/deploy-cli-vs-iac.md" },
+    { "Proxy research" = "zh-TW/discord-webhook-proxy-research.md" },
+    { "Cloudflare Worker" = "zh-TW/cloudflare-worker-example.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.action.copy",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+# **/*.md alone omits root pages in the tested Zensical release.
+Documentation = ["*.md", "**/*.md"]
