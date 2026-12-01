@@ -1,0 +1,21 @@
+# Append to /etc/fail2ban/jail.local, then: sudo systemctl reload fail2ban
+#
+# Escalates repeat offenders from the in-app (HTTP 403) ban to a firewall ban.
+# Only meaningful when clients connect directly (not behind Cloudflare/nginx,
+# where the firewall would see the proxy's address instead).
+
+[webhook-distributor]
+enabled  = true
+filter   = webhook-distributor
+port     = 3128
+maxretry = 5
+findtime = 1h
+bantime  = 1d
+
+# Option A: systemd user service (wd systemd install) — read the journal.
+backend    = systemd
+journalmatch = _SYSTEMD_USER_UNIT=webhook-distributor.service
+
+# Option B: read the log file instead (comment out the two lines above).
+# backend = auto
+# logpath = /home/<user>/Webhook-Distributor/webhook-distributor.systemd.log

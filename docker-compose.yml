@@ -1,8 +1,14 @@
 services:
   app:
     build: .
+    working_dir: /config
     volumes:
-      - ./:/app
+      # Put webhook-distributor.toml (or legacy webhooks.txt) in this directory.
+      - ./:/config:ro
+    # Secrets referenced as ${VAR} from the TOML, e.g. WD_TOKEN, DISCORD_*_URL.
+    env_file:
+      - path: .env
+        required: false
     ports:
       - 3128:3128
     restart: on-failure
