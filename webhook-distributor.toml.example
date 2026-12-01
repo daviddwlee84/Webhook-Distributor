@@ -1,0 +1,53 @@
+# Webhook Distributor configuration.
+# Copy to webhook-distributor.toml (git-ignored) and adjust.
+# Any string may reference environment variables as ${VAR} — keep secrets
+# (Discord webhook URLs, auth tokens) in the environment, not in this file.
+
+[server]                       # self-hosted only (wd serve / Docker / systemd)
+host = "0.0.0.0"
+port = 3128
+log_file = "webhook-distributor.log"   # "" disables file logging
+
+[auth]
+# Clients POST to /hook/<token>  or  /hook/<token>/<route>.
+# Generate tokens with `wd token`. One token per client lets you rotate or
+# revoke a single client without touching Discord.
+# Empty / missing => NO AUTH (legacy behaviour; anyone can post).
+tokens = { nas = "${WD_TOKEN_NAS}" }
+
+[destinations]
+# name = "url"  or  name = { url = "...", timeout = 10, headers = {...}, sanitize_mentions = true }
+# sanitize_mentions (default true) forces Discord allowed_mentions = {parse: []},
+# so nobody can @everyone through the proxy. Set false for non-Discord targets
+# if you need the payload untouched.
+alerts = "${DISCORD_ALERTS_URL}"
+ops    = { url = "${DISCORD_OPS_URL}", timeout = 10 }
+
+[routes]
+# `default` is used when the URL names no route and no rule matches.
+# If omitted it means "all destinations".
+default = ["alerts", "ops"]
+alerts  = ["alerts"]
+
+# Payload rules: evaluated (first match wins) only when the URL names no route.
+# Keys are dotted JSON paths into the payload (Discord multipart payload_json works too).
+[[rules]]
+route = "alerts"
+match = { username = "risk-bot" }
+
+# [[rules]]
+# route = "ops"
+# match_regex = { "embeds.0.title" = "^\\[OPS\\]" }
+
+[abuse]
+enabled = true
+storage_uri = "memory://"      # "redis://host:6379" to share limits/bans across instances
+per_ip = "60/minute"           # all requests from one IP ("" disables)
+per_token = "120/minute"       # per auth token
+duplicate = "5/minute"         # identical body from the same IP
+auth_failures = "10/hour"      # wrong/missing token from the same IP (brute force)
+ban_after = 3                  # this many violations ...
+ban_window = "1/hour"          # ... within this period (only the period is used) ...
+ban_seconds = 3600             # ... bans the IP for this long (403)
+trust_forwarded_for = false    # true only behind exactly ONE reverse proxy (nginx, Cloudflare tunnel)
+allowlist = ["127.0.0.1"]      # never limited
