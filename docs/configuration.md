@@ -13,6 +13,15 @@ The first source found wins:
 5. `./webhook-distributor.toml`
 6. `./webhooks.txt`, the legacy format with one URL per line.
 
+Sources 1 and 6 run in **legacy mode**, which matches v0.1 behaviour:
+
+- No auth.
+- Any path is accepted.
+- No mention sanitizing.
+- Rate limit only, with no duplicate detection and no auto-ban.
+
+See [Upgrading](upgrading.md).
+
 ## Secrets: `${VAR}`
 
 Any string value can reference an environment variable:
@@ -30,7 +39,7 @@ Applies to self-hosted mode only.
 
 | Key | Default | |
 |---|---|---|
-| `host` | `"0.0.0.0"` | Overridden by `--host` |
+| `host` | `"127.0.0.1"` | Overridden by `--host`. Loopback by default; set `"0.0.0.0"` to accept remote clients. |
 | `port` | `3128` | Overridden by `--port` |
 | `log_file` | `"webhook-distributor.log"` | `""` disables file logging; rotates at 10 MB, keeps 7 days |
 
@@ -41,7 +50,7 @@ Applies to self-hosted mode only.
 tokens = { nas = "${WD_TOKEN_NAS}", ci = "${WD_TOKEN_CI}" }
 ```
 
-- Each named token can call `/hook/<token>[/<route>]`. Logs show the **name**, never the token itself.
+- Each named token can call `/hook/<token>[/<route>]`, or send the token in a header: `Authorization: Bearer <token>` or `X-Auth-Token: <token>` with `POST /` or `POST /<route>`. Logs show the **name**, never the token itself.
 - Tokens must be at least 16 characters and must not contain `/`. Generate them with `wd token`.
 - A bare list also works (`tokens = ["..."]`). Names are then generated as `token1`, `token2`, and so on.
 - If there are no tokens, auth is **off**: `POST /` and `POST /<route>` are accepted, and a warning is logged at startup.
@@ -80,7 +89,7 @@ Optional payload-based routing. See [Routing](routing.md#payload-rules).
 
 ## `[abuse]`
 
-Rate limits, duplicate detection and auto-ban. See [Security](security.md#abuse-guard) for every key.
+Rate limits, duplicate detection and auto-ban. See [Security](security.md#abuse-guard) for every key. `ban_after = 0` disables auto-ban.
 
 ## Validate and inspect
 

@@ -112,13 +112,37 @@ def test_get_on_hook_not_allowed(cfg, mocked):
     assert res.status == 405
 
 
-def test_legacy_no_auth(mocked):
+def test_legacy_no_auth_accepts_any_path(mocked):
+    """v0.1 ignored the request path; clients often reuse Discord's path."""
     cfg = config_mod.from_urls([A, B])
     d = Distributor(cfg)
-    assert post(d, "/").status == 200
-    assert post(d, "/default").status == 200
-    assert post(d, "/nope").status == 404
-    assert post(d, "/hook/whatever").status == 404
+    for path in ("/", "/default", "/nope", "/hook/whatever", "/api/webhooks/123/abc"):
+        res = post(d, path)
+        assert res.status == 200 and res.body["route"] == "default", path
+
+
+def test_legacy_keeps_payload_and_does_not_ban(mocked):
+    cfg = config_mod.from_urls([A])
+    d = Distributor(cfg)
+    statuses = [post(d, "/", {"content": "@everyone disk full"}).status for _ in range(10)]
+    assert statuses == [200] * 10  # repeated identical alerts are fine (no duplicate/ban)
+    assert "allowed_mentions" not in json.loads(mocked.calls[0].request.body)  # untouched
+
+
+def test_no_auth_toml_named_route(mocked):
+    cfg = config_mod.from_toml_string(
+        f'[destinations]\na = "{A}"\nb = "{B}"\n[routes]\ndefault = ["a", "b"]\nonly_a = ["a"]\n'
+    )
+    d = Distributor(cfg)
+    assert post(d, "/only_a").body["route"] == "only_a"
+    assert post(d, "/x/only_a").body["route"] == "default"
+
+
+def test_ban_after_zero_disables_ban(mocked):
+    cfg = make_cfg('per_ip = "1000/minute"\nduplicate = "1/minute"\nban_after = 0\n')
+    d = Distributor(cfg)
+    assert [post(d, f"/hook/{TOKEN}/alerts", {"c": 1}).status for _ in range(5)] == [200, 429, 429, 429, 429]
+    assert post(d, f"/hook/{TOKEN}/alerts", {"c": 2}).status == 200
 
 
 # --- abuse ------------------------------------------------------------------
@@ -174,3 +198,27 @@ def test_trust_forwarded_for(mocked):
 )
 def test_ip_from_xff(xff, ip):
     assert ip_from_xff(xff) == ip
+
+
+@pytest.mark.parametrize(
+    "hdr",
+    [{"Authorization": f"Bearer {TOKEN}"}, {"authorization": f"bearer {TOKEN}"}, {"X-Auth-Token": TOKEN}],
+)
+def test_header_token(cfg, mocked, hdr):
+    d = Distributor(cfg)
+    res = post(d, "/alerts", headers={**JSON, **hdr})
+    assert res.status == 200 and res.body["route"] == "alerts"
+    assert post(d, "/", headers={**JSON, **hdr}).body["route"] == "default"
+    assert post(d, "/a/b", headers={**JSON, **hdr}).status == 404
+    # the auth header is never forwarded downstream
+    assert all("Authorization" not in c.request.headers and "X-Auth-Token" not in c.request.headers for c in mocked.calls)
+
+
+def test_header_token_wrong(cfg, mocked):
+    d = Distributor(cfg)
+    assert post(d, "/alerts", headers={**JSON, "Authorization": "Bearer " + "z" * 24}).status == 401
+    assert post(d, "/alerts", headers={**JSON, "Authorization": "Basic abc"}).status == 401
+
+
+def test_default_bind_is_loopback():
+    assert config_mod.ServerConfig().host == "127.0.0.1"

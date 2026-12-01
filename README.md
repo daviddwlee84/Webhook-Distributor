@@ -11,7 +11,9 @@ Runs self-hosted (Flask / Docker / systemd) or serverless (Azure Functions, AWS 
 
 📖 **Documentation:** [`docs/`](docs/index.md), built with Zensical. Once GitHub Pages is enabled it is published at <https://daviddwlee84.github.io/Webhook-Distributor/>.
 
-> Upgrading from v0.1 after a compromise? Read [docs/security.md](docs/security.md#incident-response) first. The old version leaked destination URLs in its responses, so you need to recreate the Discord webhooks.
+> **Upgrading from v0.1:** existing `webhooks.txt` setups keep their old behaviour, but run `uv sync` before restarting. See [docs/upgrading.md](docs/upgrading.md).
+>
+> Upgrading after a compromise? Read [docs/security.md](docs/security.md#incident-response) first. The old version leaked destination URLs in its responses, so you need to recreate the Discord webhooks.
 
 ## Quick start
 
@@ -21,7 +23,7 @@ cp webhook-distributor.toml.example webhook-distributor.toml   # edit destinatio
 export WD_TOKEN_NAS=$(uv run wd token)
 export DISCORD_ALERTS_URL=https://discord.com/api/webhooks/... DISCORD_OPS_URL=...
 uv run wd config validate
-uv run wd serve                       # 0.0.0.0:3128 (from [server])
+uv run wd serve                       # 127.0.0.1:3128 by default; --host 0.0.0.0 to expose
 
 uv run python debug.py --url http://127.0.0.1:3128/hook/$WD_TOKEN_NAS/alerts
 ```

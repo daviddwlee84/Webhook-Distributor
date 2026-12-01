@@ -10,6 +10,7 @@ site_description = "Fan out one webhook to many destinations, self-hosted or ser
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = "getting-started.md" },
+  { "Upgrading from v0.1" = "upgrading.md" },
   { "Guide" = [
     { "Configuration" = "configuration.md" },
     { "Routing" = "routing.md" },

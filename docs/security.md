@@ -24,10 +24,24 @@ POST https://<host>/hook/<token>[/<route>]
 ```
 
 - The secret lives in the URL, just like Discord's own webhooks, so any URL-only client works.
+- Clients that can set headers can use `Authorization: Bearer <token>` or `X-Auth-Token: <token>` with `POST /` or `POST /<route>`. This keeps the token out of URLs and out of proxy access logs.
 - Use one named token per client so you can revoke one without affecting the others.
 - Tokens are compared in constant time (`hmac.compare_digest`), and every configured token is checked.
 - Tokens never appear in logs. The Werkzeug access log, which prints paths, is disabled.
 - With no tokens configured, auth is off and a startup warning is logged.
+
+## Don't expose it more than you need
+
+`wd serve` binds to `127.0.0.1` by default. Listening on all interfaces is an explicit choice (`--host 0.0.0.0`). Docker and systemd installs pass the host explicitly. Depending on who needs to reach the relay:
+
+| Option | When |
+|---|---|
+| Keep it on loopback, or publish Docker as `127.0.0.1:3128:3128` | Clients run on the same host |
+| Reverse proxy (nginx / Caddy) with TLS in front, app on `127.0.0.1` | You want TLS, access logs and IP allowlists at the edge. Set `[abuse].trust_forwarded_for = true`. |
+| Private overlay (Tailscale / WireGuard) | Only your own machines need access; the port is never public |
+| Serverless ([Azure / AWS](deployment/serverless.md)) or an edge worker | Clients sit in a restricted network and need one reliable outbound endpoint with platform TLS |
+
+In-app tokens are the minimum. Network-level isolation is the strongest option when only trusted machines need access.
 
 ## Mention sanitizing
 
@@ -67,7 +81,7 @@ allowlist = ["127.0.0.1"]
 | `auth_failures` | Wrong or missing tokens from an IP | violation |
 | `ban_after` within `ban_window` | The N-th violation in the window | IP banned for `ban_seconds` (`403`) |
 
-Set a limit to `""` to disable it. Rates use the `limits` syntax: `10/second`, `5/minute`, `100/hour`, `1000/day`.
+Set a limit to `""` to disable it. `ban_after = 0` disables auto-ban while keeping the limits. Rates use the `limits` syntax: `10/second`, `5/minute`, `100/hour`, `1000/day`.
 
 ### Client IP and proxies
 

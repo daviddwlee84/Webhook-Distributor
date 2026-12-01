@@ -5,7 +5,9 @@ URL layout::
     GET  /healthz                    -> {"status": "ok"}
     POST /hook/<token>               -> auth, payload rules, else `default` route
     POST /hook/<token>/<route>       -> auth, explicit route
-    POST /  and  POST /<route>       -> only when no auth tokens are configured (legacy)
+    POST /  or  /<route>             -> with `Authorization: Bearer <token>` or `X-Auth-Token`
+    POST /<route>                    -> only when no auth tokens are configured (legacy);
+    POST /<any other path>           -> `default` in that mode, like v0.1 which ignored the path
 
 Responses never contain destination URLs (they embed Discord secrets).
 """
@@ -79,6 +81,14 @@ def ip_from_xff(xff: str | None) -> str | None:
     return ip or None
 
 
+def header_token(headers: Mapping[str, str]) -> str | None:
+    """Token from ``Authorization: Bearer <t>`` or ``X-Auth-Token: <t>`` (alternative to the path)."""
+    auth = _header(headers, "authorization")
+    if auth and auth[:7].lower() == "bearer ":
+        return auth[7:].strip() or None
+    return (_header(headers, "x-auth-token") or "").strip() or None
+
+
 def _err(status: int, msg: str) -> Response:
     return Response(status, {"error": msg})
 
@@ -103,8 +113,8 @@ class Distributor:
 
         # --- authentication / path parsing ---------------------------------
         token_name: str | None = None
-        if segs[:1] == ["hook"]:
-            if not cfg.auth_enabled or len(segs) not in (2, 3):
+        if segs[:1] == ["hook"] and cfg.auth_enabled:
+            if len(segs) not in (2, 3):
                 return _err(404, "not found")
             token_name = check_token(segs[1], cfg.tokens)
             if token_name is None:
@@ -114,12 +124,21 @@ class Distributor:
             path_route = segs[2] if len(segs) == 3 else None
         else:
             if cfg.auth_enabled:
-                self.guard.auth_failed(ip)
-                logger.warning("Rejected request from {}: missing token", ip)
-                return _err(401, "unauthorized")
-            if len(segs) > 1:
-                return _err(404, "not found")
-            path_route = segs[0] if segs else None
+                header_tok = header_token(req.headers)
+                token_name = check_token(header_tok, cfg.tokens)
+                if token_name is None:
+                    self.guard.auth_failed(ip)
+                    logger.warning("Rejected request from {}: {} token", ip, "invalid" if header_tok else "missing")
+                    return _err(401, "unauthorized")
+                if len(segs) > 1:
+                    return _err(404, "not found")
+                path_route = segs[0] if segs else None
+            else:
+                # v0.1 ignored the path entirely, and clients commonly reuse Discord's
+                # path (e.g. /api/webhooks/<id>/<token>). Keep that working: a single
+                # segment naming a route selects it, anything else falls through to
+                # rules/default.
+                path_route = segs[0] if len(segs) == 1 and segs[0] in cfg.routes else None
 
         if req.method != "POST":
             return _err(405, "method not allowed")

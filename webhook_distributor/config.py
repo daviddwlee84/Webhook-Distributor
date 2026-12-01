@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
-from .abuse import AbuseConfig
+from .abuse import LEGACY_ABUSE, AbuseConfig
 
 DEFAULT_ROUTE = "default"
 DEFAULT_TOML = "webhook-distributor.toml"
@@ -57,7 +57,9 @@ class Rule:
 
 @dataclass(frozen=True)
 class ServerConfig:
-    host: str = "0.0.0.0"
+    # Loopback by default: exposing the relay to the network is an explicit choice
+    # (--host 0.0.0.0 / [server].host). Docker and systemd pass the host explicitly.
+    host: str = "127.0.0.1"
     port: int = 3128
     log_file: str = "webhook-distributor.log"
 
@@ -123,15 +125,20 @@ def _check_url(name: str, url: str) -> None:
 
 
 def from_urls(urls: list[str] | tuple[str, ...], *, source: str = "<urls>") -> Config:
-    """Legacy mode: every URL in one ``default`` route, no auth."""
+    """Legacy mode: every URL in one ``default`` route, no auth.
+
+    Keeps v0.1 behaviour for existing deployments: payloads are forwarded
+    untouched (no mention sanitizing) and abuse protection only rate-limits
+    (no duplicate detection, no auto-ban). Migrate to TOML to opt in.
+    """
     if not urls:
         raise ConfigError("no webhook URLs given")
     dests: dict[str, Destination] = {}
     for i, url in enumerate(urls, 1):
         name = f"dest{i}"
         _check_url(name, url)
-        dests[name] = Destination(name=name, url=url)
-    return Config(destinations=dests, routes={DEFAULT_ROUTE: tuple(dests)}, source=source)
+        dests[name] = Destination(name=name, url=url, sanitize_mentions=False)
+    return Config(destinations=dests, routes={DEFAULT_ROUTE: tuple(dests)}, abuse=LEGACY_ABUSE, source=source)
 
 
 def from_legacy_file(path: str | Path) -> Config:

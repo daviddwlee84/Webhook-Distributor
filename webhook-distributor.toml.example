@@ -4,7 +4,7 @@
 # (Discord webhook URLs, auth tokens) in the environment, not in this file.
 
 [server]                       # self-hosted only (wd serve / Docker / systemd)
-host = "0.0.0.0"
+host = "127.0.0.1"             # loopback by default; "0.0.0.0" to accept remote clients
 port = 3128
 log_file = "webhook-distributor.log"   # "" disables file logging
 
@@ -46,7 +46,7 @@ per_ip = "60/minute"           # all requests from one IP ("" disables)
 per_token = "120/minute"       # per auth token
 duplicate = "5/minute"         # identical body from the same IP
 auth_failures = "10/hour"      # wrong/missing token from the same IP (brute force)
-ban_after = 3                  # this many violations ...
+ban_after = 3                  # this many violations ... (0 disables auto-ban)
 ban_window = "1/hour"          # ... within this period (only the period is used) ...
 ban_seconds = 3600             # ... bans the IP for this long (403)
 trust_forwarded_for = false    # true only behind exactly ONE reverse proxy (nginx, Cloudflare tunnel)

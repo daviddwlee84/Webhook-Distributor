@@ -98,7 +98,7 @@ class Serve:
     config: str | None = None
     """TOML config path (see webhook-distributor.toml.example)."""
     host: str | None = None
-    """Override [server].host (default 0.0.0.0)."""
+    """Override [server].host (default 127.0.0.1; use 0.0.0.0 to listen on all interfaces)."""
     port: int | None = None
     """Override [server].port (default 3128)."""
     webhooks: tuple[str, ...] = ()

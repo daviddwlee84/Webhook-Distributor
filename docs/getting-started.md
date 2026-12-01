@@ -48,7 +48,7 @@ uv run wd config validate
 ## Run
 
 ```bash
-uv run wd serve          # listens on 0.0.0.0:3128 by default
+uv run wd serve          # listens on 127.0.0.1:3128 by default (--host 0.0.0.0 to expose)
 ```
 
 ## Send a message
@@ -96,9 +96,7 @@ The response tells you what happened, using destination **names** only:
 
 ## Upgrading from v0.1
 
-- `python app.py ...` and `./setup-systemd.sh ...` still work.
-- `webhooks.txt` still works (one `default` route, no auth). Run `uv run wd config migrate --output webhook-distributor.toml` to convert it.
-- Only `POST` is forwarded now. Use `GET /healthz` for health checks.
+Existing `webhooks.txt` / `--webhooks` setups keep their v0.1 behaviour. **Run `uv sync` before restarting.** See [Upgrading from v0.1](upgrading.md) for the full checklist.
 
 !!! warning "If your old instance was exposed"
     v0.1 returned full destination URLs in its responses, so anyone who reached it could post to your Discord webhooks **directly**. Recreate those webhooks in Discord. See [Security](security.md#incident-response).

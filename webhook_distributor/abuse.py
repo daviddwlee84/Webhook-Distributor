@@ -27,7 +27,7 @@ class AbuseConfig:
     per_token: str | None = "120/minute"
     duplicate: str | None = "5/minute"  # same body from same IP
     auth_failures: str | None = "10/hour"  # wrong/missing token from same IP
-    ban_after: int = 3  # violations within ban_window -> ban
+    ban_after: int = 3  # violations within ban_window -> ban (0 disables auto-ban)
     ban_window: str = "10/hour"  # only the period is used; count comes from ban_after
     ban_seconds: int = 3600
     trust_forwarded_for: bool = False
@@ -60,8 +60,14 @@ class AbuseConfig:
                     parse(v)
                 except ValueError as e:
                     raise ConfigError(f"[abuse].{k}: invalid rate {v!r} ({e})") from e
-        if self.ban_after < 1 or self.ban_seconds < 1:
-            raise ConfigError("[abuse]: ban_after and ban_seconds must be >= 1")
+        if self.ban_after < 0 or self.ban_seconds < 1:
+            raise ConfigError("[abuse]: ban_after must be >= 0 and ban_seconds >= 1")
+
+
+# Used for legacy configs (webhooks.txt / --webhooks): rate limiting only, no
+# duplicate detection and no auto-ban, so existing clients that repeat the same
+# alert are not locked out after upgrading.
+LEGACY_ABUSE = AbuseConfig(per_ip="120/minute", per_token=None, duplicate=None, ban_after=0)
 
 
 @dataclass(frozen=True)
@@ -83,7 +89,7 @@ class AbuseGuard:
             for k in ("per_ip", "per_token", "duplicate", "auth_failures")
         }
         win = parse(cfg.ban_window)
-        self._violation_item = type(win)(cfg.ban_after, win.multiples)
+        self._violation_item = type(win)(max(cfg.ban_after, 1), win.multiples)
         self._ban_item = RateLimitItemPerSecond(1, cfg.ban_seconds)
 
     # -- bans --------------------------------------------------------------
@@ -92,6 +98,8 @@ class AbuseGuard:
 
     def _violation(self, ip: str, reason: str) -> None:
         logger.warning("ABUSE ip={} reason={}", ip, reason)
+        if self.cfg.ban_after == 0:
+            return
         self._limiter.hit(self._violation_item, "violations", ip)
         if not self._limiter.test(self._violation_item, "violations", ip):  # N-th violation in window
             self._limiter.hit(self._ban_item, "ban", ip)

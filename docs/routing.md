@@ -57,11 +57,11 @@ match_regex = { content = "(?i)fail|error" }            # all conditions must ho
 
 ## Legacy (no auth)
 
-If `[auth].tokens` is empty, these also work:
+If `[auth].tokens` is empty, the path works like v0.1, where it was ignored:
 
 ```text
-POST /           -> default
-POST /<route>    -> that route
+POST /<route>              -> that route (if a route with that name exists)
+POST /<anything else>      -> payload rules, then default
 ```
 
-Anything else returns `404`.
+This includes Discord-style paths such as `/api/webhooks/<id>/<token>`, so clients that only swapped the hostname keep working. See [Upgrading](upgrading.md).
